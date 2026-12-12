@@ -1,0 +1,24 @@
+name: APK bauen
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o app.zip -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle assembleDebug --no-daemon
+        working-directory: src
+      - run: |
+          cp src/app/build/outputs/apk/debug/app-debug.apk PS5-Alarm.apk
+          gh release create "v${{ github.run_number }}" PS5-Alarm.apk --title "PS5-Alarm ${{ github.run_number }}" --notes "Am Handy auf PS5-Alarm.apk tippen und installieren."
+        env:
+          GH_TOKEN: ${{ github.token }}
